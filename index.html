@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Service Agency | Agency Web App</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-storage-compat.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #0f172a;
+            --accent-color: #2563eb;
+            --success-color: #10b981;
+            --bg-color: #f1f5f9;
+        }
+
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding-bottom: 70px; /* For bottom nav */
+        }
+
+        /* Top Header */
+        .app-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .container {
+            max-width: 500px;
+            margin: auto;
+            padding: 15px;
+        }
+
+        /* Form Design */
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        h2 { font-size: 1.2rem; color: var(--primary-color); margin-bottom: 15px; border-left: 4px solid var(--accent-color); padding-left: 10px; }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 14px;
+            box-sizing: border-box;
+        }
+
+        .btn-main {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-item {
+            text-align: center;
+            color: #64748b;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .nav-item.active { color: var(--accent-color); }
+        .nav-item i { font-size: 20px; display: block; }
+
+        /* Admin Styles */
+        #adminArea { display: none; }
+        .post-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+        }
+        .post-card img { width: 100%; height: 200px; object-fit: cover; }
+        .post-info { padding: 15px; }
+        .post-info h3 { margin: 0; color: #1e293b; font-size: 16px; }
+        .delete-btn { color: #ef4444; border: 1px solid #ef4444; background: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; float: right; }
+
+        /* Loading Spinner */
+        #loader { display: none; text-align: center; color: var(--accent-color); padding: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="app-header">
+    <strong>Public Service Agency</strong>
+</div>
+
+<div class="container">
+    
+    <div id="uploadPage">
+        <div class="card">
+            <h2><i class="fa fa-camera"></i> ছবিসহ আপলোড করুন</h2>
+            <select id="category">
+                <option value="গাড়ি">গাড়ি (Car)</option>
+                <option value="বাড়ি">বাড়ি (Home)</option>
+                <option value="মোবাইল">মোবাইল</option>
+                <option value="টাকা-পয়সা">টাকা-পয়সা লেনদেন</option>
+                <option value="ইলেক্ট্রনিক্স">ইলেক্ট্রনিক্স (TV, Fridge)</option>
+            </select>
+            <input type="text" id="itemName" placeholder="পণ্যের নাম">
+            <input type="tel" id="phone" placeholder="ফোন নাম্বার">
+            <textarea id="address" rows="3" placeholder="পূর্ণ ঠিকানা"></textarea>
+            <label style="font-size: 12px; color: #666;">পণ্যের ফটো সিলেক্ট করুন:</label>
+            <input type="file" id="photo" accept="image/*">
+            
+            <div id="loader"><i class="fas fa-spinner fa-spin"></i> আপলোড হচ্ছে...</div>
+            <button class="btn-main" id="submitBtn" onclick="handleUpload()">জিনিসটি আপলোড করুন</button>
+        </div>
+    </div>
+
+    <div id="adminArea">
+        <h2>এডমিন ড্যাশবোর্ড</h2>
+        <div id="adminPosts">
+            </div>
+    </div>
+
+</div>
+
+<div class="bottom-nav">
+    <div class="nav-item active" onclick="showPage('upload')">
+        <i class="fa fa-home"></i> হোম
+    </div>
+    <div class="nav-item" onclick="showPage('admin')">
+        <i class="fa fa-user-shield"></i> এডমিন
+    </div>
+    <div class="nav-item" onclick="alert('Contact: 787648255')">
+        <i class="fa fa-phone"></i> সাপোর্ট
+    </div>
+</div>
+
+<script>
+    // আপনার ফায়ারবেস কনফিগারেশন
+    const firebaseConfig = {
+        apiKey: "AIzaSyD4L7F16TBVxYlPBcL-W1PCvibDmW48MRc",
+        authDomain: "sasta-bazaar-5a1f6.firebaseapp.com",
+        databaseURL: "https://sasta-bazaar-5a1f6-default-rtdb.firebaseio.com",
+        projectId: "sasta-bazaar-5a1f6",
+        storageBucket: "sasta-bazaar-5a1f6.firebasestorage.app",
+        messagingSenderId: "109171472455",
+        appId: "1:109171472455:web:16e6e5ac9d6c63e30a5962",
+        measurementId: "G-5WKG42XPSG"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const storage = firebase.storage();
+
+    // পেজ নেভিগেশন লজিক
+    function showPage(page) {
+        if(page === 'admin') {
+            const pass = prompt("এডমিন পাসওয়ার্ড দিন:");
+            if(pass === "787648255") {
+                document.getElementById('uploadPage').style.display = 'none';
+                document.getElementById('adminArea').style.display = 'block';
+                loadAdminData();
+            } else {
+                alert("ভুল পাসওয়ার্ড!");
+                return;
+            }
+        } else {
+            document.getElementById('uploadPage').style.display = 'block';
+            document.getElementById('adminArea').style.display = 'none';
+        }
+    }
+
+    // আপলোড হ্যান্ডলার
+    function handleUpload() {
+        const file = document.getElementById('photo').files[0];
+        const name = document.getElementById('itemName').value;
+        const phone = document.getElementById('phone').value;
+        const cat = document.getElementById('category').value;
+        const addr = document.getElementById('address').value;
+
+        if(!file || !name || !phone) { alert("সব তথ্য পূরণ করুন!"); return; }
+
+        document.getElementById('loader').style.display = 'block';
+        document.getElementById('submitBtn').disabled = true;
+
+        const ref = storage.ref('uploads/' + Date.now() + "_" + file.name);
+        ref.put(file).then(snapshot => {
+            snapshot.ref.getDownloadURL().then(url => {
+                db.ref('all_posts').push({
+                    name, phone, category: cat, address: addr, image: url, time: new Date().toLocaleString()
+                }).then(() => {
+                    alert("Your upload successfully. Company will contact you.");
+                    location.reload();
+                });
+            });
+        });
+    }
+
+    // এডমিন ডেটা লোড
+    function loadAdminData() {
+        const adminDiv = document.getElementById('adminPosts');
+        db.ref('all_posts').on('value', (snap) => {
+            adminDiv.innerHTML = "";
+            snap.forEach(child => {
+                const data = child.val();
+                adminDiv.innerHTML += `
+                    <div class="post-card">
+                        <img src="${data.image}">
+                        <div class="post-info">
+                            <button class="delete-btn" onclick="deletePost('${child.key}')">ডিলিট</button>
+                            <h3>${data.name} [${data.category}]</h3>
+                            <p>📞 ${data.phone} <br> 📍 ${data.address}</p>
+                            <small>${data.time}</small>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+    }
+
+    function deletePost(key) {
+        if(confirm("আপনি কি এটি ডিলিট করতে চান?")) {
+            db.ref('all_posts/' + key).remove();
+        }
+    }
+</script>
+
+</body>
+</html>
